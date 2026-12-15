@@ -1,0 +1,224 @@
+module.mail.data.aws_region.current: Reading...
+aws_iam_role.orders: Refreshing state... [id=lambda-orders-role]
+module.mail.data.aws_region.current: Read complete after 0s [id=eu-central-1]
+aws_lambda_function.orders: Refreshing state... [id=orders]
+aws_lambda_function.relay_server[0]: Refreshing state... [id=relay-server]
+
+Terraform used the selected providers to generate the following execution plan. Resource actions are indicated with the following symbols:
+  + create
+  ~ update in-place
+  - destroy
+-/+ destroy and then create replacement
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # aws_lambda_function.orders will be updated in-place
+  ~ resource "aws_lambda_function" "orders" {
+        id                             = "orders"
+      ~ last_modified                  = "2026-12-11T15:15:26.000+0000" -> (known after apply)
+      ~ source_code_hash               = "g3YHyZHXAlOU4zuHxkK9i8PIIUK2Kl/voPaG9h+H5uY=" -> "fiWxKhFrl39PVaI8MG5YIdW+8QAaPoTe4YdYOaadd3I="
+        tags                           = {
+            "Environment" = "test"
+            "ManagedBy"   = "terraform"
+            "Name"        = "orders"
+        }
+        # (27 unchanged attributes hidden)
+
+        # (4 unchanged blocks hidden)
+    }
+
+  # aws_lambda_function.relay_server[0] will be updated in-place
+  ~ resource "aws_lambda_function" "relay_server" {
+        id                             = "relay-server"
+      ~ last_modified                  = "2026-12-11T15:15:42.000+0000" -> (known after apply)
+      ~ source_code_hash               = "8DBa9QwFga8eqx6bHSwMJK81Nxn9ubTkOZ5vg8E+0/g=" -> "7tvB98xXVqxkYIwJIPvIH8dB5m2ZSBdV5Q3LGqdlfe4="
+        tags                           = {
+            "Environment" = "test"
+            "ManagedBy"   = "terraform"
+            "Name"        = "relay-server"
+        }
+        # (27 unchanged attributes hidden)
+
+        # (4 unchanged blocks hidden)
+    }
+
+  # aws_lambda_function.shipping_status will be updated in-place
+  ~ resource "aws_lambda_function" "shipping_status" {
+        id                             = "shipping-status"
+      ~ last_modified                  = "2026-12-11T15:15:58.000+0000" -> (known after apply)
+      ~ source_code_hash               = "98FmGVs2mXfuiiC8QnDUiFZkgDqucwdjm4jaaDchjac=" -> "/RvQOxYqjHCNoAZU828+b8dyIeyrz1GcCJVbyBBkLn0="
+        # (28 unchanged attributes hidden)
+
+        # (4 unchanged blocks hidden)
+    }
+
+  # aws_sesv2_email_identity_policy.allowlist["mail.example.com"] will be destroyed
+  # (because aws_sesv2_email_identity_policy.allowlist is not in configuration)
+  - resource "aws_sesv2_email_identity_policy" "allowlist" {
+      - email_identity = "mail.example.com" -> null
+      - id             = "mail.example.com|allowlist" -> null
+      - policy         = jsonencode(
+            {
+              - Statement = [
+                  - {
+                      - Action    = [
+                          - "ses:SendEmail",
+                          - "ses:SendRawEmail",
+                        ]
+                      - Effect    = "Deny"
+                      - Resource  = "arn:aws:ses:eu-central-1:111122223333:identity/mail.example.com"
+                      - Sid       = "DenyUnknownRecipients"
+                    },
+                ]
+              - Version   = "2012-10-17"
+            }
+        ) -> null
+      - policy_name    = "allowlist" -> null
+    }
+
+  # aws_s3_bucket.reports must be replaced
+-/+ resource "aws_s3_bucket" "reports" {
+      ~ arn                         = "arn:aws:s3:::reports-old" -> (known after apply)
+      ~ bucket                      = "reports-old" -> "reports-111122223333" # forces replacement
+      ~ id                          = "reports-old" -> (known after apply)
+        tags                        = {
+            "Environment" = "test"
+        }
+        # (8 unchanged attributes hidden)
+    }
+
+  # local_file.render_yaml will be created
+  + resource "local_file" "render_yaml" {
+      + content              = <<-EOT
+            flow:
+              directory: "./modules/routing_flows"
+        EOT
+      + content_md5          = (known after apply)
+      + file_permission      = "0644"
+      + filename             = "./config.yaml"
+      + id                   = (known after apply)
+    }
+
+  # module.routing.aws_connect_routing_profile.basic_routing will be updated in-place
+  ~ resource "aws_connect_routing_profile" "basic_routing" {
+      ~ default_outbound_queue_id = "9462dc36-0377-4ce0-bef9-6abcaed7471c" -> (known after apply)
+        id                        = "inst-0001:profile-0001"
+        name                      = "Basic Routing"
+        # (5 unchanged attributes hidden)
+
+      ~ queue_configs (known after apply)
+      - queue_configs {
+          - channel    = "CHAT" -> null
+          - delay      = 0 -> null
+          - priority   = 1 -> null
+          - queue_name = "001 - BasicQueue" -> null
+        }
+      - queue_configs {
+          - channel    = "EMAIL" -> null
+          - delay      = 0 -> null
+          - priority   = 1 -> null
+          - queue_name = "002 - Email Incoming" -> null
+        }
+
+        # (4 unchanged blocks hidden)
+    }
+
+  # module.routing_flows.data.aws_caller_identity.current will be read during apply
+  # (depends on a resource or a module with changes pending)
+ <= data "aws_caller_identity" "current" {
+      + account_id = (known after apply)
+      + arn        = (known after apply)
+      + id         = (known after apply)
+    }
+
+  # module.routing_flows.aws_connect_contact_flow.start_flow will be updated in-place
+  ~ resource "aws_connect_contact_flow" "start_flow" {
+      ~ content         = jsonencode(
+            {
+              - Actions     = [
+                  - {
+                      - Identifier  = "disconnect"
+                      - Parameters  = {}
+                      - Type        = "DisconnectParticipant"
+                    },
+                ]
+              - StartAction = "disconnect"
+              - Version     = "2019-10-30"
+            }
+        ) -> (known after apply)
+        id              = "inst-0001:flow-0001"
+        name            = "001 - Entry"
+        # (6 unchanged attributes hidden)
+    }
+
+  # module.routing_queues.aws_connect_queue.basic_queue will be created
+  + resource "aws_connect_queue" "basic_queue" {
+      + arn                   = (known after apply)
+      + description           = "Basic queue for incoming contacts"
+      + id                    = (known after apply)
+      + name                  = "001 - BasicQueue"
+      + status                = (known after apply)
+
+      + outbound_caller_config {
+          + outbound_caller_id_name = "example"
+        }
+    }
+
+  # module.routing_queues.aws_connect_queue.email_incoming will be created
+  + resource "aws_connect_queue" "email_incoming" {
+      + arn                   = (known after apply)
+      + description           = "Email incoming"
+      + id                    = (known after apply)
+      + name                  = "002 - Email Incoming"
+      + status                = (known after apply)
+    }
+
+  # module.routing_queues.aws_connect_queue.order will be created
+  + resource "aws_connect_queue" "order" {
+      + arn                   = (known after apply)
+      + description           = "Handling order requests"
+      + id                    = (known after apply)
+      + name                  = "006 - Order"
+      + status                = (known after apply)
+    }
+
+  # module.routing_queues.awscc_connect_queue.queue["basic_queue"] will be destroyed
+  # (because awscc_connect_queue.queue is not in configuration)
+  - resource "awscc_connect_queue" "queue" {
+      - description = "Basic queue for incoming contacts" -> null
+      - id          = "arn:aws:connect:eu-central-1:111122223333:instance/inst-0001/queue/q-0001" -> null
+      - name        = "001 - BasicQueue" -> null
+      - status      = "ENABLED" -> null
+      - type        = "STANDARD" -> null
+    }
+
+  # module.routing_queues.awscc_connect_queue.queue["email_incoming"] will be destroyed
+  # (because awscc_connect_queue.queue is not in configuration)
+  - resource "awscc_connect_queue" "queue" {
+      - description = "Email incoming" -> null
+      - id          = "arn:aws:connect:eu-central-1:111122223333:instance/inst-0001/queue/q-0002" -> null
+      - name        = "002 - Email Incoming" -> null
+      - status      = "ENABLED" -> null
+      - type        = "STANDARD" -> null
+    }
+
+  # module.routing_queues.awscc_connect_queue.queue["order"] will be destroyed
+  # (because awscc_connect_queue.queue is not in configuration)
+  - resource "awscc_connect_queue" "queue" {
+      - description = "Handling order requests" -> null
+      - id          = "arn:aws:connect:eu-central-1:111122223333:instance/inst-0001/queue/q-0003" -> null
+      - name        = "006 - Order" -> null
+      - status      = "ENABLED" -> null
+      - type        = "STANDARD" -> null
+    }
+
+Plan: 5 to add, 5 to change, 5 to destroy.
+
+Changes to Outputs:
+  ~ queue_arn = "arn:aws:connect:eu-central-1:111122223333:instance/inst-0001/queue/q-0001" -> (known after apply)
+  ~ queue_id  = "q-0001" -> (known after apply)
+
+─────────────────────────────────────────────────────────────────────────────
+
+Saved the plan to: tfplan-test.out
