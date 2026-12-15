@@ -45,6 +45,17 @@ cargo build --release
 ./target/release/plan-viewer plan.txt   # opens a saved plan
 ```
 
+### Install on macOS from source
+
+```sh
+./install-macos.sh               # builds, installs "Plan Viewer.app" into /Applications
+                                 # and the `plan-viewer` command into ~/.local/bin
+./install-macos.sh --uninstall   # removes both again
+```
+
+Set `APP_DIR` or `BIN_DIR` to install somewhere else
+(for example `BIN_DIR=/usr/local/bin ./install-macos.sh`).
+
 On Linux you also need the usual window-system libraries
 (for example on Ubuntu: `libxkbcommon-dev libgl1-mesa-dev libx11-dev libxcursor-dev
 libxrandr-dev libxi-dev libwayland-dev libgtk-3-dev`).

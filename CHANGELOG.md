@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `install-macos.sh`: builds the app and installs "Plan Viewer.app" into
+  `/Applications` and the `plan-viewer` command into `~/.local/bin`;
+  `--uninstall` removes both.
+
 ## [0.1.0] - 2026-12-15
 
 First release.
