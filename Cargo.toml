@@ -2,6 +2,10 @@
 name = "plan-viewer"
 version = "0.1.0"
 edition = "2021"
+description = "Desktop viewer that summarises terraform plan output per module and resource family"
+license = "MIT"
+repository = "https://github.com/tecracer/terraform-plan-viewer"
+readme = "README.md"
 
 [[bin]]
 name = "plan-viewer"

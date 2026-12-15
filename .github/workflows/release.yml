@@ -1,0 +1,154 @@
+name: Release
+
+# Builds macOS, Windows and Linux binaries and publishes them as a GitHub release
+# whenever a version tag (v1.2.3) is pushed. Can also be started by hand for a tag.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release (for example v0.1.0)"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  macos:
+    name: macOS (universal)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Install Rust targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Build
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+      - name: Package app bundle
+        run: |
+          VERSION="${TAG#v}"
+          APP="Plan Viewer.app"
+          mkdir -p "dist/$APP/Contents/MacOS"
+          lipo -create -output "dist/$APP/Contents/MacOS/plan-viewer" \
+            target/aarch64-apple-darwin/release/plan-viewer \
+            target/x86_64-apple-darwin/release/plan-viewer
+          cat > "dist/$APP/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>Plan Viewer</string>
+            <key>CFBundleDisplayName</key><string>Plan Viewer</string>
+            <key>CFBundleIdentifier</key><string>com.tecracer.plan-viewer</string>
+            <key>CFBundleExecutable</key><string>plan-viewer</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>CFBundleVersion</key><string>${VERSION}</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          EOF
+          cp README.md CHANGELOG.md LICENSE dist/
+          cd dist
+          ditto -c -k --keepParent "$APP" "../plan-viewer-${TAG}-macos-universal.zip"
+          zip -q "../plan-viewer-${TAG}-macos-universal.zip" README.md CHANGELOG.md LICENSE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: plan-viewer-*-macos-universal.zip
+
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Build
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/plan-viewer.exe dist/
+          Copy-Item README.md, CHANGELOG.md, LICENSE dist/
+          Compress-Archive -Path dist/* -DestinationPath "plan-viewer-$env:TAG-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: plan-viewer-*-windows-x64.zip
+
+  linux:
+    name: Linux (x64)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libgl1-mesa-dev libx11-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libwayland-dev libgtk-3-dev
+      - name: Build
+        run: cargo build --release --locked --target x86_64-unknown-linux-gnu
+      - name: Package
+        run: |
+          DIR="plan-viewer-${TAG}-linux-x64"
+          mkdir -p "$DIR"
+          cp target/x86_64-unknown-linux-gnu/release/plan-viewer README.md CHANGELOG.md LICENSE "$DIR/"
+          tar -czf "$DIR.tar.gz" "$DIR"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: plan-viewer-*-linux-x64.tar.gz
+
+  release:
+    name: Publish release
+    needs: [macos, windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Release notes from CHANGELOG.md
+        run: |
+          VERSION="${TAG#v}"
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on && /^\[[^]]+\]: / { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          test -s notes.md || echo "Release ${TAG}" > notes.md
+          cat notes.md
+      - name: Checksums
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" artifacts/* --title "Plan Viewer ${TAG}" --notes-file notes.md --verify-tag
+          fi

@@ -255,6 +255,7 @@ impl ViewerApp {
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             ui.label(txt("Terraform Plan Overview", WHITE).strong().size(14.0));
+            ui.label(txt(concat!("v", env!("CARGO_PKG_VERSION")), DIM).size(11.0));
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 if self.path.is_some() && ui.button(txt("Reload", FG)).clicked() {
                     if let Some(p) = self.path.clone() {
